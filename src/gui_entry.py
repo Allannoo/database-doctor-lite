@@ -9,6 +9,19 @@ from tkinter import filedialog, messagebox, ttk
 
 TITLE = "Database Doctor Lite | Free"
 APP = Path(__file__).resolve().parent
+PRO_INFO = 'https://github.com/Allannoo/database-doctor-lite/blob/main/docs/PRO.md'
+
+
+def pro_options(parent, english):
+    text = ('Вы уже получили пакет Pro? Распакуйте его отдельно, откройте Doctor и нажмите '
+            '«Активировать Pro из файла».\n\nОткрыть описание Pro и статус продаж на GitHub?',
+            'Already have a Pro package? Extract it separately, open Doctor and select '
+            '“Activate Pro from file”.\n\nOpen Pro features and sales availability on GitHub?')[english]
+    if messagebox.askyesno('Database Doctor Lite | Pro',text,parent=parent):
+        try:
+            os.startfile(PRO_INFO)
+        except OSError:
+            messagebox.showinfo('Database Doctor Lite | Pro',PRO_INFO,parent=parent)
 
 
 def report(source, lang):
@@ -71,11 +84,14 @@ def main():
     browse.pack(anchor="w", pady=(8, 4))
     example = ttk.Button(pane, command=lambda: process(True))
     example.pack(anchor="w")
+    pro = ttk.Button(pane, command=lambda: pro_options(root, lang.get() == 'en'))
+    pro.pack(anchor="w", pady=(8,0))
 
     def labels(_=None):
         subtitle.config(text=words("Локальная проверка схемы PostgreSQL", "Offline PostgreSQL schema check"))
         browse.config(text=words("Открыть файл SQL…", "Open SQL file…"))
         example.config(text=words("Открыть демо-отчёт", "Open demo report"))
+        pro.config(text=words("Версия Pro и активация…","Pro edition and activation…"))
 
     selector.bind("<<ComboboxSelected>>", labels)
     labels()

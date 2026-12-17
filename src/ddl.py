@@ -186,28 +186,30 @@ def qualified(a,i):
     return ('public',name), i+1
 
 
-def group(a,i):
-    require(key(a,i) == '(')
+def group(a,i,opener='(',closer=')'):
+    require(key(a,i) == opener)
     depth = 1
     for j in range(i+1, len(a)):
-        depth += (key(a,j) == '(') - (key(a,j) == ')')
+        depth += (key(a,j) == opener) - (key(a,j) == closer)
         if not depth:
             return a[i+1:j], j+1
     raise Invalid()
 
 
 def split(a):
-    start = depth = 0
+    start = 0
+    closers = []
     for i,t in enumerate(a):
-        if t.k == '(':
-            depth += 1
-        elif t.k == ')':
-            depth -= 1
-        elif not depth and t.k == ',':
+        if t.k in ('(','['):
+            require(len(closers)<MAX_DEPTH)
+            closers.append(')' if t.k=='(' else ']')
+        elif t.k in (')',']'):
+            require(closers and closers.pop()==t.k)
+        elif not closers and t.k == ',':
             require(i > start)
             yield a[start:i]
             start = i+1
-    require(start < len(a))
+    require(not closers and start < len(a))
     yield a[start:]
 
 
@@ -285,6 +287,7 @@ def addkey(t,cs,primary,line,cname=''):
 
 
 def constraint(t,a,alter=False):
+    require(a and key(a,len(a)-1)!='not')
     i = 0
     cname = ''
     if key(a,0) == 'constraint':
@@ -309,59 +312,178 @@ def constraint(t,a,alter=False):
         name = ident(a,0)
         require(name not in t.cols and len(a) > 1)
         require(key(a,1) not in ('primary','unique','references','not','null','default','check'))
-        ident(a,1)
+        t.column_types[name],i = type_spec(a,1)
         t.cols.add(name)
-        t.column_types[name] = datatype(a,1)
-        i = 2
-        while i < len(a):
+        while i<len(a):
             k = key(a,i)
-            require(k not in ('create','drop','alter','select','insert','delete','update') or (k in ('delete','update') and key(a,i-1)=='on'))
-            require(k != 'primary' or key(a,i+1)=='key')
-            if k == '(':
-                _,i = group(a,i)
-            elif k == 'constraint':
+            if k=='constraint':
                 cname = ident(a,i+1)
                 i += 2
-            elif matches(a,i,'primary','key'):
+                require(key(a,i) in ('primary','unique','references','check','not','null','default','generated'))
+                continue
+            if matches(a,i,'primary','key'):
                 addkey(t,(name,),True,a[i].line,cname)
-                cname = ''
                 i += 2
-            elif k == 'unique':
+            elif k=='unique':
                 addkey(t,(name,),False,a[i].line,cname)
-                cname = ''
                 i += 1
-            elif k == 'references':
+                if key(a,i)=='nulls':
+                    i += 1 + (key(a,i+1)=='not')
+                    require(key(a,i)=='distinct')
+                    i += 1
+            elif k=='references':
                 i = foreign(t,(name,),a,i,a[i].line,cname)
-                cname = ''
-            else:
+            elif k=='match' and key(a,i+1) in ('full','simple'):
+                i += 2
+            elif k=='on' and key(a,i+1) in ('delete','update'):
+                i += 2
+                if key(a,i) in ('restrict','cascade'):
+                    i += 1
+                else:
+                    require(matches(a,i,'no','action') or (key(a,i)=='set' and key(a,i+1) in ('null','default')))
+                    i += 2
+            elif k=='not' and key(a,i+1) in ('null','deferrable','enforced'):
+                i += 2
+            elif k in ('null','deferrable','enforced'):
                 i += 1
+            elif k=='initially' and key(a,i+1) in ('deferred','immediate'):
+                i += 2
+            elif k=='collate':
+                _,i = qualified(a,i+1)
+            elif k in ('storage','compression'):
+                ident(a,i+1)
+                i += 2
+            elif k=='check':
+                body,i = group(a,i+1)
+                require(body)
+            elif matches(a,i,'no','inherit'):
+                i += 2
+            elif k=='default':
+                i = default_end(a,i+1)
+            elif k=='generated':
+                always = matches(a,i+1,'always','as')
+                require(always or matches(a,i+1,'by','default','as'))
+                i += 3 if always else 4
+                if key(a,i)=='identity':
+                    i += 1
+                    if key(a,i)=='(':
+                        _,i = group(a,i)
+                else:
+                    require(always)
+                    body,i = group(a,i)
+                    require(body)
+                    i += key(a,i) in ('stored','virtual')
+            else:
+                # A missing comma must not turn a later field's PK into this one.
+                raise Invalid()
+            cname = ''
+
+
+def default_end(a,i):
+    """Skip common defaults. Opaque expression bodies are never evaluated."""
+    i = default_term(a,i)
+    while i<len(a):
+        if matches(a,i,'at','time','zone'):
+            i = default_term(a,i+3)
+        elif key(a,i) in ('+','-','*','/','%'):
+            i = default_term(a,i+1)
+        elif matches(a,i,'|','|'):
+            i = default_term(a,i+2)
+        else:
+            break
+    return i
+
+
+def default_term(a,i):
+    require(i<len(a))
+    if matches(a,i,'array','['):
+        _,i = group(a,i+1,'[',']')
+    elif key(a,i)=='(':
+        body,i = group(a,i)
+        require(body)
+    elif a[i].raw.startswith('#') and not a[i].quoted:
+        i += 1
+    elif key(a,i) in ('+','-') or a[i].raw.isdigit():
+        i += key(a,i) in ('+','-')
+        require(i<len(a) and not a[i].quoted and a[i].raw.isdigit())
+        while i<len(a) and a[i].raw.isdigit():
+            i += 1
+        if key(a,i)=='.':
+            i += 1
+            while i<len(a) and a[i].raw.isdigit():
+                i += 1
+    else:
+        require(key(a,i) not in ('not','primary','unique','references','check','constraint','default','select'))
+        _,i = qualified(a,i)
+        if key(a,i)=='(':
+            _,i = group(a,i)
+        elif i<len(a) and a[i].raw.startswith('#') and not a[i].quoted:
+            i += 1
+    while matches(a,i,':',':'):
+        _,i = type_spec(a,i+2)
+    return i
 
 
 TYPE_ALIASES = {'int':'integer','int4':'integer','serial':'integer','serial4':'integer',
  'int2':'smallint','smallserial':'smallint','serial2':'smallint','int8':'bigint',
  'bigserial':'bigint','serial8':'bigint','varchar':'character varying','bool':'boolean',
- 'decimal':'numeric','float8':'double precision','float4':'real'}
+ 'decimal':'numeric','float8':'double precision','float4':'real','bpchar':'character',
+ 'char':'character','varbit':'bit varying'}
 
-def datatype(a,i):
-    v = ident(a,i)
+# Only known PostgreSQL built-ins. An arbitrary _prefix may be a user's type.
+CATALOG_ARRAY_ELEMENTS = frozenset(
+    'int2 int4 int8 float4 float8 numeric bool text varchar bpchar bytea date time timetz '
+    'timestamp timestamptz interval uuid json jsonb inet cidr bit varbit'.split())
+
+
+def type_spec(a,i):
+    """Return the base PostgreSQL type and first token after the type.
+
+    Compare the same facts as pg_type.typname: ignore typmods and array bounds,
+    but keep array vs scalar, schema qualification and the time zone distinction.
+    """
+    raw = ident(a,i)
     quoted = a[i].quoted
-    if key(a,i+1)=='.':
-        v = v+'.'+ident(a,i+2)
+    qualified_type = key(a,i+1)=='.'
+    builtin = not quoted
+    if qualified_type:
+        schema,raw = raw,ident(a,i+2)
         i += 2
-        if not quoted and v.startswith('pg_catalog.') and not a[i].quoted:
-            v = v[11:]
-    elif matches(a,i,'character','varying') or matches(a,i,'double','precision'):
-        v += ' '+ident(a,i+1)
+        builtin = schema=='pg_catalog'
+        if not builtin:
+            raw = display(schema)+'.'+display(raw)
+    elif key(a,i) in ('character','char','bit') and key(a,i+1)=='varying':
+        raw = ('bit' if raw=='bit' else 'character')+' varying'
         i += 1
-    elif key(a,i) in ('timestamp','time') and key(a,i+1) in ('with','without'):
-        v += ' '+ident(a,i+1)+' time zone'
+    elif matches(a,i,'double','precision'):
+        raw = 'double precision'
+        i += 1
+    elif quoted:
+        raw = display(raw)
+    i += 1
+    if key(a,i)=='(':
+        mods,i = group(a,i)
+        require(mods)
+        if builtin and raw in ('time','timestamp','timetz','timestamptz'):
+            require(len(mods)==1 and mods[0].k in ('0','1','2','3','4','5','6'))
+    if builtin and not qualified_type and raw in ('timestamp','time') and key(a,i) in ('with','without'):
+        require(matches(a,i+1,'time','zone'))
+        if key(a,i)=='with':
+            raw += 'tz'
         i += 3
-    if key(a,i+1)=='(':
-        _,i=group(a,i+1)
-        i-=1
-    if key(a,i+1)=='[':
-        return v+'[]'
-    return TYPE_ALIASES.get(v,v) if not quoted else display(v)
+    if builtin and raw.startswith('_') and raw[1:] in CATALOG_ARRAY_ELEMENTS:
+        return TYPE_ALIASES.get(raw[1:],raw[1:])+'[]',i
+    base = TYPE_ALIASES.get(raw,raw) if builtin else raw
+    array = key(a,i)=='array'
+    i += array
+    while key(a,i)=='[':
+        array = True
+        i += 1
+        while i<len(a) and not a[i].quoted and a[i].raw.isascii() and a[i].raw.isdigit():
+            i += 1
+        require(key(a,i)==']')
+        i += 1
+    return base+('[]' if array else ''),i
 
 def add_index(t,a,i,name,unique):
     if key(a,i) == 'using':
@@ -406,7 +528,7 @@ def add_index(t,a,i,name,unique):
             kind = 'partial'
         i = len(a)
     require(i == len(a))
-    t.indexes.append(Index(tuple(cs),a[0].line,kind,name,bool(simple and name and not unique and kind=='full'),unique=unique,include=included,signature=tuple(signature)))
+    t.indexes.append(Index(tuple(cs),a[0].line,kind,name,bool(simple and not unique and kind=='full'),unique=unique,include=included,signature=tuple(signature)))
 
 
 def related(catalog, table, column=None):
@@ -463,11 +585,16 @@ def alter(catalog,t,action):
     elif matches(action,0,'alter','column'):
         col=ident(action,2)
         require(col in t.cols)
-        if key(action,3)=='type':
-            t.column_types[col]=datatype(action,4)
+        if key(action,3)=='type' or matches(action,3,'set','data','type'):
+            t.column_types[col],end=type_spec(action,4 if key(action,3)=='type' else 6)
+            if key(action,end)=='collate':
+                _,end=qualified(action,end+1)
+            require(end==len(action) or (key(action,end)=='using' and end+1<len(action)))
+        elif matches(action,3,'set','default'):
+            require(default_end(action,5)==len(action))
         else:
-            require(matches(action,3,'set','not','null') or matches(action,3,'drop','not','null') or
-                    matches(action,3,'set','default') or matches(action,3,'drop','default'))
+            require((len(action)==6 and key(action,3) in ('set','drop') and matches(action,4,'not','null')) or
+                    (len(action)==5 and matches(action,3,'drop','default')))
     else:
         raise Invalid()
 

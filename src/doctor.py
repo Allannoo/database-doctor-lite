@@ -6,12 +6,30 @@ import sys
 from ddl import MAX_BYTES
 from rules import analyze_sources
 
-VERSION = '1.0.0-rc.6'
+VERSION = '1.0.0-rc.9'
+
+
+def reparse(path):
+    if path.is_symlink() or getattr(path, 'is_junction', lambda: False)():
+        return True
+    return bool(getattr(path.lstat(), 'st_file_attributes', 0) & 0x400)
+
+
+def read_sql(path, limit=MAX_BYTES):
+    if path.suffix.lower() not in ('.sql', '.ddl') or reparse(path) or not path.is_file():
+        raise ValueError()
+    with path.open('rb') as src:
+        data = src.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError()
+    return data.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n')
 
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description='Database Doctor Lite | Offline PostgreSQL DDL')
-    cli.add_argument('file',help='UTF-8 SQL file')
+    cli.add_argument('file',nargs='?',help='UTF-8 SQL file')
+    cli.add_argument('--mcp', action='store_true', help='start a local MCP stdio server')
+    cli.add_argument('--root', type=Path, help='permitted directory for MCP inputs')
     cli.add_argument('--lang',choices=['ru','en'],default='ru')
     cli.add_argument('--format',choices=['json','html','markdown','sarif'],default='json')
     cli.add_argument('-o','--output',type=Path,help='new file, never overwrite')
@@ -19,15 +37,18 @@ def main(argv=None):
     cli.add_argument('--version',action='version',version='Database Doctor Lite Free source '+VERSION)
     args = cli.parse_args(argv)
     en = args.lang == 'en'
+    if args.mcp:
+        if not args.root or args.file or args.output:
+            cli.error('Use --mcp --root PATH without file or output.' if en else
+                      'Укажите --mcp --root ПАПКА без входного файла и экспорта.')
+        from doctor_mcp import serve
+        return serve(args.root)
+    if args.root or not args.file:
+        cli.error('Select a SQL file, or use --mcp --root PATH.' if en else
+                  'Укажите SQL-файл или --mcp --root ПАПКА.')
     path = Path(args.file)
     try:
-        if path.is_symlink() or not path.is_file() or path.suffix.lower() not in ('.sql','.ddl'):
-            raise ValueError()
-        with path.open('rb') as src:
-            data = src.read(MAX_BYTES+1)
-        if len(data)>MAX_BYTES:
-            raise ValueError()
-        sql = data.decode('utf-8-sig').replace('\r\n','\n').replace('\r','\n')
+        sql = read_sql(path)
     except (OSError,ValueError):
         print('Cannot read input: expected a UTF-8 .sql or .ddl file up to 16 MiB.' if en else
               'Ошибка чтения: нужен файл .sql или .ddl в UTF-8 до 16 МиБ.',file=sys.stderr)

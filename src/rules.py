@@ -135,17 +135,27 @@ def analyze_sources(sources,lang='ru'):
                 if status in ('missing','partial'):
                     report('FK001' if status=='missing' else 'FK002',line,evidence)
             seen = {}
+            unnamed = {}
+            def index_label(ix):
+                if ix.name:
+                    return display(ix.name)
+                file,n = where(ix.line)
+                label = 'unnamed' if en else 'без имени'
+                location = f'{file}:{n}' if file else f'L{n}'
+                return f'[{label} #{unnamed[id(ix)]}, {location}]'
             for ix in t.indexes:
                 if not ix.duplicate_eligible:
                     continue
+                if not ix.name:
+                    unnamed[id(ix)] = len(unnamed)+1
                 prev = seen.setdefault(ix.cols,ix)
                 if prev is not ix:
-                    report('IX001',ix.line,'B-tree ('+fmt(ix.cols)+'): '+display(prev.name)+' / '+display(ix.name))
+                    report('IX001',ix.line,'B-tree ('+fmt(ix.cols)+'): '+index_label(prev)+' / '+index_label(ix))
             simple=list(seen.values())
             for ix in simple:
                 sup=next((x for x in simple if len(x.cols)>len(ix.cols) and x.cols[:len(ix.cols)]==ix.cols),None)
                 if sup:
-                    report('IX002',ix.line,display(ix.name)+' ('+fmt(ix.cols)+') ⊆ '+display(sup.name)+' ('+fmt(sup.cols)+')')
+                    report('IX002',ix.line,index_label(ix)+' ('+fmt(ix.cols)+') ⊆ '+index_label(sup)+' ('+fmt(sup.cols)+')')
         def acl(rule,obj,line,evidence):
             sev,ru,english=RULES[rule]
             title,reason,tip=english if en else ru
