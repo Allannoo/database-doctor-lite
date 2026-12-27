@@ -1,20 +1,65 @@
 # Database Doctor Lite
 
-Проверяйте DDL PostgreSQL, снимки SQLite и экспортированные планы запросов MySQL.
+**Windows x64** · **Pro бесплатно / Free Pro** · CLI · MCP
 
-**Сейчас инструмент бесплатен для использования.** Готовим выпуск для Windows x64 со всеми функциями Pro без оплаты, регистрации и ключа. Существующая версия Free ниже сохраняет прежний набор функций. Если в будущем появятся платные версии, уже полученный бесплатный выпуск продолжит работать.
+[Скачать после публикации / Releases](https://github.com/Allannoo/database-doctor-lite/releases) · [Установка / Setup](PRO.md) · [MCP](mcp.example.json) · [Что нового / Release notes](RELEASE.md)
 
-Inspect PostgreSQL DDL, explore SQLite snapshots and review exported MySQL query plans.
+Проверьте структуру PostgreSQL до запуска миграций. Свяжите замечания с таблицами и строками SQL, изучите связи и найдите индексы, которые стоит пересмотреть. Можно также передать снимок SQLite или экспортированный план MySQL.
 
-**Currently free to use.** A Windows x64 release with Pro included is in preparation. No account, payment or activation key will be required. The existing Free download below retains its original features. Future pricing changes will not disable a previously downloaded complimentary release.
+Review PostgreSQL tables, relationships and indexes before applying a migration. Follow findings to the SQL that triggered them. SQLite snapshots and exported MySQL plans are also supported.
 
-[Релизы · Releases](https://github.com/Allannoo/database-doctor-lite/releases) · [Инструкции · Quick start](PRO.md) · [Обратная связь · Issues](https://github.com/Allannoo/database-doctor-lite/issues)
+![Database Doctor Lite · Отчёт по примеру / Example report](walkthrough/preview-ru.png)
+
+[English screenshot](walkthrough/preview-en.png) · [Отчёт на русском](walkthrough/report-ru.html) · [English report](walkthrough/report-en.html) · [Файлы примера / Sample inputs](walkthrough/)
+
+## Условия использования · Availability
+
+**Сейчас инструмент бесплатен для использования.** В этом выпуске Pro включена без регистрации, подписки или ключа. Если появятся платные версии, этот выпуск сохранит доступ к Pro. Условия использования программы входят в архив.
+
+**Currently free to use.** This release includes Pro without registration, a subscription or a key. Future paid versions will not disable Pro in this build. Usage terms are included in the archive.
+
+## Первый отчёт · First report
+
+После публикации скачайте `doctor-free-pro-windows-x64.zip` в [Releases](https://github.com/Allannoo/database-doctor-lite/releases), проверьте контрольную сумму и распакуйте в отдельную папку. Откройте в ней PowerShell. Команда использует файлы из комплекта. Для английского отчёта замените `ru` на `en`.
+
+After publication, get the Windows ZIP from Releases, verify its checksum and extract it to a new folder. Open PowerShell there. This command uses bundled inputs. Replace `ru` with `en` for English.
+
+```powershell
+.\doctor.cmd schema.sql --diagram --format html --output report.html --lang ru
+```
+
+Откройте `report.html` в браузере. Для повторного запуска укажите новое имя файла.
+
+Open `report.html` in a browser. Use a new filename on each run.
+
+## Разбор примера · Walkthrough
+
+В схеме заказов три таблицы. В отчёте четыре замечания, включая отсутствующий первичный ключ у order_items и повторный индекс по дате. Нагрузка и реальные данные не измерялись.
+
+The three-table order schema produces four findings, including a missing primary key on order_items and a repeated date index. No workload or production data was measured.
+
+Для воспроизведения скачайте [папку примера](walkthrough/). Откройте в ней PowerShell и замените путь к программе на свой. Полные HTML-отчёты можно скачать и открыть локально.
+
+To reproduce the screenshots, download [the sample files](walkthrough/) and open PowerShell in that folder. Adjust the tool path for your installation. Download the HTML files to view the interactive reports locally.
+
+```powershell
+& 'C:\Tools\doctor\doctor.cmd' orders.sql --diagram --format html --output review.html --lang en
+```
+
+## Обратная связь · Feedback
+
+[Сообщить о проблеме / Open an issue](https://github.com/Allannoo/database-doctor-lite/issues). Укажите версию программы, версию Windows и шаги для воспроизведения. Прикладывайте только синтетические данные. Не отправляйте токены, исходный код закрытых проектов или реальные отчёты.
+
+Include the app version, Windows version and reproduction steps. Use synthetic data only. Keep credentials, private code and production reports out of issues.
+
+<details>
+<summary>Архивная версия Free · Previous Free edition (rc.9)</summary>
 
 ## Ранее опубликованная версия Free
 
 Локальная диагностика схем PostgreSQL. Free читает один текстовый файл SQL или DDL и показывает замечания с привязкой к строкам. Исходный SQL не исполняется. Для анализа и проверки файла не нужны сеть, сервер или подписка.
 
-**[Скачать для Windows x64](https://github.com/Allannoo/database-doctor-lite/releases/download/v1.0.0-rc.9-free-preview/Database-Doctor-Lite-1.0.0-rc.9-free-preview-windows-x64.zip)** · [SHA-256](https://github.com/Allannoo/database-doctor-lite/releases/download/v1.0.0-rc.9-free-preview/Database-Doctor-Lite-1.0.0-rc.9-free-preview-windows-x64.zip.sha256) · [Выпуск rc.9](https://github.com/Allannoo/database-doctor-lite/releases/tag/v1.0.0-rc.9-free-preview)
+**[Архив Free для Windows x64](https://github.com/Allannoo/database-doctor-lite/releases/download/v1.0.0-rc.9-free-preview/Database-Doctor-Lite-1.0.0-rc.9-free-preview-windows-x64.zip)** · [SHA-256](https://github.com/Allannoo/database-doctor-lite/releases/download/v1.0.0-rc.9-free-preview/Database-Doctor-Lite-1.0.0-rc.9-free-preview-windows-x64.zip.sha256) · [Выпуск rc.9](https://github.com/Allannoo/database-doctor-lite/releases/tag/v1.0.0-rc.9-free-preview)
 
 ## Первые шаги
 
@@ -39,3 +84,5 @@ python -B -m unittest discover -s tests -v
 ```
 
 With the extracted Windows package, substitute `.\runtime\python.exe -B -E -s .\app\doctor.py` and use `.\app\examples\demo.sql`. Exit 0 means no requested threshold was reached, 1 means findings met the selected threshold, and 2 means incomplete analysis or an error. Read [MCP setup](docs/MCP.md) and [Pro availability](docs/PRO.md) before integrating. The app does not execute the SQL or automatically submit it to a model.
+
+</details>

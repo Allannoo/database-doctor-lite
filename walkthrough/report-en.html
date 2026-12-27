@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-+PQnthN2dN8GPtjKkeaGRrUG2qN1UFrwdw3B5P9HHPY='; base-uri 'none'; form-action 'none'">
+<title>Database Doctor Lite · Report</title><style>
+:root{color-scheme:light;--surface:#fff;--ink:#1d2933;--body:#384753;--muted:#586976;--line:#dce4e6;--soft:#f4f7f8;--accent:#007458;--warn:#a5411c;--focus:#11668a;--mono:"Cascadia Mono",Consolas,ui-monospace,monospace}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:1.75rem}
+body{margin:0;color:var(--body);background:#eff2f4;font:15px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--accent);text-underline-offset:.2em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.jump{position:absolute;left:1rem;top:.7rem;z-index:1;background:var(--surface);padding:.5rem .85rem;transform:translateY(-200%)}
+.jump:focus{transform:translateY(0)}
+.sheet{max-width:1136px;margin:26px auto 42px;background:#fff;border:1px solid #dfe5e7;box-shadow:0 3px 14px #253c4910;padding:0 clamp(20px,4vw,48px) 25px;min-width:0;overflow-wrap:anywhere}
+h1,h2,h3,h4{margin:0;color:var(--ink);font-weight:650;line-height:1.23;text-wrap:pretty}
+h1{font-size:clamp(28px,3.3vw,40px);letter-spacing:-.037em}
+h2{font-size:clamp(21px,2.1vw,25px);letter-spacing:-.025em}
+h3{font-size:17px;line-height:1.34;letter-spacing:-.01em}
+p{margin:.5em 0}
+code,.line,.rule{font: .92em/1.5 var(--mono);overflow-wrap:anywhere}
+.icon,.mark{vertical-align:middle;flex-shrink:0}
+.masthead,.identity,.index,.headline,.byline,.state,.source,.metric dt,.step-meta,.section-head,.finding-actions,.copy-actions,.classification,.coverage-chart li,button{display:flex;align-items:center}
+.masthead{gap:26px;border-bottom:1px solid var(--line);padding:21px 0}
+.identity{gap:12px;min-width:0;margin-right:auto}
+.brand,.edition{display:block}
+.brand{color:var(--ink);font-size:16px;line-height:1.2;font-weight:700;letter-spacing:-.018em}
+.edition{margin-top:3px;color:var(--muted);font:12px/1.28 var(--mono)}
+.index{gap:clamp(12px,2vw,25px);flex-wrap:wrap}
+.index a{color:var(--body);font-size:14px;font-weight:550;text-decoration:none}
+.index a:hover{color:var(--accent);text-decoration:underline}
+.hero{padding:28px 0 23px}
+.headline,.section-head{justify-content:space-between;flex-wrap:wrap;gap:12px}
+.state{gap:7px;color:var(--accent);font-size:14px}
+.state strong{font-weight:600}
+.state.incomplete,.flagged dt .icon,.warning .severity,.error .severity{color:var(--warn)}
+.gaps{border-left:3px solid #cc562a;background:#fff7f2;padding:12px 18px;font-size:14px;margin:0 0 18px}
+.gaps ul{margin:.5rem 0 0;padding-left:1rem}
+.byline{margin:12px 0 0;gap:10px 17px;color:var(--muted);font-size:14px}
+.source{gap:6px;color:var(--body);max-width:45%;flex-shrink:0}
+.source .icon{color:var(--muted);width:16px}
+.source code{font-size:14px}
+.intro{border-left:1px solid #cbd6da;padding-left:16px}
+.figures{display:flex;align-items:center;gap:22px;border-block:1px solid var(--line);padding:19px 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;flex:1;margin:0}
+.metric{min-width:0;padding:0 10px 0 clamp(12px,1.8vw,22px);border-left:1px solid var(--line)}
+.metric:first-child{padding-left:0;border-left:0}
+.metric dt{gap:7px;font-size:13px;font-weight:550;line-height:1.38;color:var(--muted)}
+.metric .icon{color:var(--accent);width:17px}
+.metric dd{font-size:34px;line-height:1.15;letter-spacing:-.045em;font-weight:650;margin:6px 0 0;color:var(--ink)}
+.coverage-chart{margin:0;border-left:1px solid var(--line);padding-left:28px;flex:0 0 31%}
+.coverage-chart figcaption{font-size:13px;font-weight:600;color:var(--body)}
+.segments{display:flex;gap:3px;margin:10px 0 8px;height:7px;border-radius:3px;overflow:hidden}
+.coverage-chart ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:3px 15px}
+.coverage-chart li{gap:5px;font-size:12px;color:var(--body)}
+.coverage-chart b{font-weight:700;color:var(--ink)}
+.swatch{background:#778995;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+li .swatch{display:inline-block;width:7px;height:7px;border-radius:2px}
+.full{background:#008868}
+.conditional{background:#d7951c}
+.missing{background:#d55939}
+.scope-note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.doctor-review,.section-head{margin:29px 0 15px}
+.steps,.review-grid{list-style:none;margin:17px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:16px}
+.priority,.review-row{min-width:0;border:1px solid #d6e2df;padding:17px 19px;border-radius:8px}
+.priority{display:flex;flex-direction:column;align-items:flex-start}
+.priority>*{min-width:0;width:100%}
+.step-meta{gap:10px;color:var(--muted);justify-content:flex-start;line-height:1.2}
+.step-meta b{color:var(--accent);font-size:19px;font-weight:650;letter-spacing:-.035em}
+.step-meta code{font-size:12px;font-weight:600}
+.step-object{margin-left:auto;text-align:right;font-weight:400!important}
+.priority h3{margin:13px 0 0;font-size:16px}
+.impact{font-size:14px;color:var(--body);margin:7px 0 15px}
+.priority details{margin:auto 0 0}
+.steps:has(details[open]){align-items:start}
+.priority .detail-content{font-size:14px}
+.review-row{font-size:14px}
+.review-row p{margin:5px 0}
+.summary-diff{padding:15px 0;margin-top:12px;border-block:1px solid var(--line)}
+.summary-diff dd{font-size:25px}
+.delta{list-style:none;padding:0;margin:13px 0 0}
+.delta li{display:grid;grid-template-columns:30% minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);break-inside:avoid}
+button,input,select{min-height:37px;border:1px solid #bdcbd0;background:#fff;padding:6px 10px;border-radius:6px;max-width:100%;width:100%;font-size:14px;font-weight:400}
+button{color:var(--body);font-weight:600;cursor:pointer;width:auto;gap:7px;justify-content:center;padding-inline:14px}
+button:hover{background:#eef6f4;border-color:#94b6ae}
+#print{min-height:34px;font-size:13px}
+.action-generate,.copy-report{background:var(--accent);border-color:var(--accent);color:white;min-height:38px}
+.action-generate:hover,.copy-report:hover{background:#005e4a}
+.count{color:var(--muted);font-size:13px}
+.finding-actions,.copy-actions{gap:16px;flex-wrap:wrap}
+.filters{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:end;padding:14px 16px 16px;background:var(--soft);border-radius:8px}
+.control{display:grid;gap:5px;min-width:0;font-size:12px;font-weight:600;position:relative}
+.control .icon{position:absolute;left:10px;bottom:10px;color:var(--muted);pointer-events:none}
+#finding-search{padding-left:34px}
+input::placeholder{color:#657786}
+.filters select{text-overflow:ellipsis}
+.action-report{border:1px solid var(--line);padding:18px 22px;margin-top:18px;border-radius:8px}
+.action-report h3{font-size:19px}
+.action-report-list{padding-left:1.55rem;margin:.75rem 0 .1rem}
+.action-report-list li{padding:.45rem 0;overflow-wrap:anywhere;break-inside:avoid}
+.action-report-list li+li{border-top:1px solid var(--line)}
+.action-report-list .action-meta,.footnote,.muted,.copy-status{font-size:13px;color:var(--muted)}
+.action-report-list code{white-space:pre-wrap}
+.copy-actions{justify-content:flex-end;margin-top:15px}
+.copy-status{margin:0}
+.copy-panel{margin:.65rem 0 0}
+.copy-panel textarea{width:100%;min-height:8rem}
+.finding{display:grid;grid-template-columns:minmax(11rem,23%) minmax(0,1fr);gap:10px 32px;border-bottom:1px solid var(--line);padding:23px 0;break-inside:avoid}
+.classification{align-content:start;flex-wrap:wrap;gap:4px 11px;font-size:13px}
+.severity{font-weight:650;color:var(--accent);display:inline-flex;align-items:center;gap:7px}
+.severity:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;print-color-adjust:exact}
+.rule{color:var(--muted);font-size:13px}
+.classification .object,.classification .muted{flex-basis:100%}
+.object{margin-top:4px;font-size:14px;color:var(--ink);font-weight:600}
+.line{line-height:1.3}
+.detail-column{min-width:0}
+.reason{margin:6px 0;color:var(--body)}
+.action{margin:4px 0 0}
+.action strong{font-weight:650}
+details{margin-top:10px}
+summary{cursor:pointer;width:fit-content;color:var(--accent);font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;gap:9px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg)}
+details[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.detail-content{padding-top:2px}
+.evidence{display:block;white-space:pre-wrap;background:var(--soft);padding:9px 11px;margin:8px 0;color:var(--ink);border-left:2px solid #78ad9d}
+.table-wrap{overflow:auto;max-width:100%;border-block:1px solid var(--line)}
+table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}
+th,td{padding:11px 13px;vertical-align:top}
+th{color:var(--muted);font-size:13px;font-weight:600;background:var(--soft)}
+tbody tr{border-top:1px solid var(--line)}
+.status-full{color:var(--accent);font-weight:600}
+.status-missing,.status-partial,.status-missing_candidate{color:var(--warn);font-weight:600}
+.empty{border-block:1px solid var(--line);padding:15px 0;color:var(--muted)}
+footer{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);margin-top:34px;padding-top:18px;color:var(--muted);font-size:13px}
+footer .brand{font-size:14px}
+@media(max-width:1180px){.sheet{margin:16px}}
+@media(max-width:1050px){
+.figures{display:block}
+.coverage-chart{padding:16px 0 0;border-left:0;display:grid;gap:15px;align-items:center;grid-template-columns:auto 1fr auto}
+.segments{margin:0}
+.masthead{gap:18px}
+.steps{gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,219px),1fr))}
+.priority{padding:15px}
+}
+@media(max-width:870px){
+.masthead{flex-wrap:wrap}
+.index{order:3;flex:1 0 100%;gap:20px}
+.filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.control:first-child{grid-column:span 2}
+.filters button{width:100%}
+.byline{align-items:flex-start;flex-direction:column}
+.source{max-width:100%}
+.intro{border:0;padding:0}
+.metric dt .icon{display:none}
+.coverage-chart{grid-template-columns:auto 1fr}
+.coverage-chart ul{grid-column:span 2}
+}
+@media(max-width:720px){
+.sheet{margin:0;border:0;box-shadow:none;padding-inline:18px}
+.masthead{padding:17px 0 12px;gap:14px 7px}
+.mark{width:34px;height:34px}
+.identity{gap:9px}
+.brand{font-size:15px}
+#print{padding-inline:9px}
+.index{gap:7px 15px}
+.index a{font-size:13px}
+.hero{padding:19px 0 17px}
+.byline{gap:6px;margin-top:8px;font-size:13px}
+.headline{gap:7px}
+.figures{padding:15px 0}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:15px}
+.metric{padding-left:15px;padding-right:2px}
+.metric:nth-child(odd){padding-left:0;border-left:0}
+.metric dt .icon{display:inline-block}
+.metric dd{font-size:28px;margin-top:3px}
+.coverage-chart{border-top:1px solid var(--line);margin-top:14px;gap:8px;padding:12px 0 0}
+.steps{grid-template-columns:1fr}
+.priority h3{margin-top:8px}
+.impact{margin:5px 0 12px}
+.section-head,.doctor-review{margin:24px 0 13px}
+.finding{display:block;padding:18px 0}
+.classification{margin-bottom:10px}
+.classification .muted,.classification .object{flex-basis:auto;margin:0}
+.finding-actions{width:100%;justify-content:space-between;gap:10px}
+.filters{padding:10px;gap:9px}
+.filters select,.filters input,.filters button{min-height:41px;padding-inline:7px}
+.control .icon{bottom:11px}
+}
+@media screen and (max-width:720px){
+.table-wrap{border-top:0}
+.table-wrap table,.table-wrap tbody,.table-wrap tr{display:block}
+.table-wrap thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.table-wrap tr{padding:9px 0}
+.table-wrap td{display:grid;grid-template-columns:37% minmax(0,1fr);gap:8px;padding:4px 0;overflow-wrap:anywhere}
+.table-wrap td:before{content:attr(data-label);font-size:13px;font-weight:550;color:var(--muted)}
+.table-wrap td code{min-width:0}
+}
+@media(max-width:370px){.metric dt .icon{display:none}.index{gap:7px 12px}.filters{display:block}.control{margin-bottom:7px}}
+@page{size:A4;margin:13mm 14mm 16mm;@bottom-right{content:counter(page) " / " counter(pages);font:9pt "Segoe UI",sans-serif;color:#586976}}
+@media print{
+body{background:white;font-size:9.5pt;line-height:1.35}
+.sheet{margin:0;border:0;box-shadow:none;padding:0;max-width:none}
+.index,.filters,.jump,#print,.action-generate,.copy-actions,.copy-panel,summary{display:none!important}
+.masthead{padding:0 0 9px}
+.hero{padding:15px 0 12px}
+.mark{height:30px;width:30px}
+.byline{display:flex;flex-direction:row;align-items:center;gap:11px;font-size:9pt;margin-top:7px}
+.intro{padding-left:10px;border-left:1px solid var(--line)}
+h1{font-size:21pt}
+h2{font-size:14pt}
+h3,.priority h3,.action-report h3{font-size:11pt}
+h2,h3,.section-head{break-after:avoid}
+.state,.metric dt,.source code,.classification,.classification .object,.rule,.count,.footnote,.muted,.action-report-list .action-meta,th,.coverage-chart figcaption,.coverage-chart li,.step-meta code,.scope-note{font-size:8.5pt}
+.figures{display:block;padding:10px 0}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.metric dd{font-size:18pt;margin-top:2px}
+.metric dt .icon{display:none}
+.coverage-chart{margin-top:10px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:13px;border:0;padding:0}
+.segments{margin:0}
+.coverage-chart ul{grid-column:auto}
+.doctor-review,.section-head{margin:16px 0 8px}
+.steps,.review-grid{display:block;margin:6px 0}
+.priority,.review-row,.action-report{break-inside:avoid;border:0;border-top:1px solid var(--line);padding:9px 0;border-radius:0}
+.action-report{break-inside:auto}
+.priority{display:grid;grid-template-columns:29% 1fr;gap:3px 18px}
+.step-meta{grid-column:1;align-items:baseline;flex-wrap:wrap;gap:3px 9px}
+.step-meta b{font-size:10pt}
+.priority h3{margin:0;grid-column:1}
+.impact,.priority details{grid-column:2;margin:0}
+.impact{grid-row:1}
+.priority details{grid-row:2 / span 2}
+.impact,.priority .detail-content,.review-row,table{font-size:9pt}
+.priority .detail-content p,.review-row p{margin:1px 0}
+.finding{display:grid;grid-template-columns:24% 1fr;padding:11px 0;gap:14px}
+.classification .muted,.classification .object{flex-basis:100%}
+details,.detail-content,.reason,.action,.footnote,.evidence{padding:0;margin:3px 0}
+details::details-content{content-visibility:visible}
+.evidence{background:transparent;padding-left:7px}
+.table-wrap{overflow:visible}
+table{min-width:0!important;table-layout:fixed}
+td,th{padding:6px;overflow-wrap:anywhere}
+tr{break-inside:avoid}
+footer{margin-top:15px;padding-top:10px}
+}
+
+.er{margin:28px 0;overflow-wrap:anywhere}
+.er h2{margin-bottom:6px}
+.er p{font-size:.91rem;color:#475c56;margin:4px 0 14px}
+.er-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:10px;margin:14px 0 22px}
+.er .er-table{display:block;text-align:left;background:#f8fbfa;color:#172d26;border:1px solid #c9d9d4;
+  border-top:3px solid #43886f;padding:12px;border-radius:6px;height:auto;white-space:normal;
+  font:inherit;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+.er-table:hover,.er-table:focus-visible{outline:2px solid #176a52;outline-offset:2px}
+.er .er-table.er-issue{border-top-color:#bd6917;background:#fffaf0}
+.er .er-table[aria-pressed=true]{background:#e5f6ef;outline:2px solid #087355;outline-offset:2px}
+.er strong,.er span,.er small{display:block}
+.er span{font-size:.88rem}
+.er small{font-size:.77rem;letter-spacing:.015em;color:#53645e}
+.er .er-code{color:#92400e;font-weight:650;letter-spacing:.04em}
+.er-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.88rem}
+.er-tools output{margin-left:auto;font-variant-numeric:tabular-nums}
+.er-tools label{cursor:pointer;display:inline-flex;align-items:center;gap:8px;max-width:100%}
+.er-tools input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:#077153}
+.er .er-hint{margin:8px 0;color:#526960;font-size:.86rem}
+.er-link{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.5fr) minmax(0,1fr);align-items:center;
+ gap:12px;padding:13px 10px;border-top:1px solid #dce5e1;break-inside:avoid}
+.er-link.er-issue{background:#fffbf3;border-left:3px solid #bd6917}
+.er-link .er-path{text-align:center;color:#137254}
+.er-path i{display:block;position:relative;border-top:2px solid currentColor;margin:7px 6px}
+.er-path i:after{content:'';position:absolute;top:-5px;right:0;width:8px;height:8px;transform:rotate(45deg);
+ border:solid currentColor;border-width:2px 2px 0 0}
+.er-issue .er-path{color:#92400e}
+.er-path a{display:inline-block;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:3px}
+.finding:target{outline:2px solid #087355;outline-offset:3px}
+.sql-drafts{margin:26px 0}
+.sql-drafts pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f7f5;border-left:3px solid #43886f;
+ padding:12px;margin:6px 0 16px;break-inside:avoid}
+@media screen and (max-width:640px){
+ .er-link{grid-template-columns:1fr;gap:6px}.er-link .er-path{text-align:left;display:flex;align-items:center;gap:8px}
+ .er-path i{height:20px;border-left:2px solid currentColor;border-top:0}
+ .er-path i:after{top:auto;bottom:0;right:-4px;transform:rotate(135deg)}
+}
+@media print{
+ .er .er-tools,.er .er-hint{display:none!important}.er .er-link[hidden]{display:grid!important}
+ .er .er-table{display:block!important;outline:none!important;break-inside:avoid}
+ .er-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style></head>
+<body><a class="jump" href="#findings">Skip to findings</a>
+<main class="sheet">
+<header class="masthead"><div class="identity"><svg class="mark" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#00785E"/><g stroke="#fff" stroke-width="1.85" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="20" cy="11.5" rx="10.5" ry="4.3"/><path d="M9.5 11.5v7m21-7v7M9.5 25v3c0 5.7 21 5.7 21 0v-3"/><path d="M5 22h9l3-4 4 9 3.2-6 2 1H35"/></g></svg><div><span class="brand">Database Doctor Lite</span><span class="edition">Pro · 1.0.0-free-pro.1</span></div></div><nav class="index" aria-label="Report sections"><a href="#overview">Overview</a><a href="#findings">Findings</a><a href="#coverage">Relations</a><a href="#inputs">Inputs</a></nav><button id="print" type="button" hidden aria-label="Print"><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3h10v5M7 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-3M7 14h10v7H7zM18 11h.5"/></svg>Print</button></header><div class="hero" id="overview"><div class="headline"><h1>PostgreSQL diagnostics</h1><div class="state"><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM7.5 12l3 3 6-6"/></svg><strong>Analysis complete.</strong></div></div><div class="byline"><span class="source"><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></svg><code>orders.sql</code></span><span class="intro">Supplied DDL only. Actual data, statistics and execution plans were not inspected.</span></div></div><div class="figures"><dl class="stats" aria-label="Overview"><div class="metric"><dt><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM3 9h18M3 14.5h18M9.5 9v11"/></svg>Tables</dt><dd>3</dd></div><div class="metric"><dt><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7.3.2l3-3a5 5 0 0 0-7.1-7.1L11.5 6M14 10a5 5 0 0 0-7.3-.2l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.8"/></svg>Foreign keys</dt><dd>2</dd></div><div class="metric"><dt><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>Findings</dt><dd>4</dd></div><div class="metric flagged"><dt><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4a1.2 1.2 0 0 1 2 0l9 15a1.3 1.3 0 0 1-1 2H3a1.3 1.3 0 0 1-1-2zM12 9v5M12 17v.4"/></svg>Warnings</dt><dd>3</dd></div></dl><figure class="coverage-chart"><figcaption>Foreign-key index coverage</figcaption><div aria-hidden="true" class="segments"><i class="swatch missing" style="flex:2"></i></div><ul><li><i aria-hidden="true" class="swatch missing"></i>Missing <b>2</b></li></ul></figure></div><p class="scope-note">Results cover only the supported checks and the specified inputs.</p>
+<section class="doctor-review" aria-labelledby="priorities"><h2 id="priorities">What to check first</h2><ol class="steps"><li class="priority"><div class="step-meta"><b aria-hidden="true">01</b><code>FK001</code><code class="step-object">public.orders</code></div><h3>No supporting foreign-key index</h3><p class="impact">Changing a parent row could delay other operations on the child table.</p><details><summary>How to verify</summary><div class="detail-content"><p>Compare plans and timings on a test copy before and after the change. Parameterized client template · SELECT 1 FROM public.orders WHERE &quot;customer_id&quot; = ?</p><code class="evidence">(customer_id) → public.customers • B-tree: 0</code><p class="footnote">Workload not measured.</p></div></details></li><li class="priority"><div class="step-meta"><b aria-hidden="true">02</b><code>PK001</code><code class="step-object">public.order_items</code></div><h3>Primary key not found</h3><p class="impact">Editing a record may affect several rows if the app cannot identify one row.</p><details><summary>How to verify</summary><div class="detail-content"><p>Create two similar records on a copy. Edit one through the app and confirm the other is unchanged.</p><code class="evidence">PRIMARY KEY: 0</code><p class="footnote">Workload not measured.</p></div></details></li><li class="priority"><div class="step-meta"><b aria-hidden="true">03</b><code>FK001</code><code class="step-object">public.order_items</code></div><h3>No supporting foreign-key index</h3><p class="impact">Changing a parent row could delay other operations on the child table.</p><details><summary>How to verify</summary><div class="detail-content"><p>Compare plans and timings on a test copy before and after the change. Parameterized client template · SELECT 1 FROM public.order_items WHERE &quot;order_id&quot; = ?</p><code class="evidence">(order_id) → public.orders • B-tree: 0</code><p class="footnote">Workload not measured.</p></div></details></li></ol></section><section class="doctor-review"><h2>Schema patterns · authorship unknown</h2><div class="review-grid"><div class="review-row"><strong>Repeated simple index</strong><p>IX001 · 1</p><p>Review properties, dependencies and usage before any action. Never drop an index from this report alone.</p></div></div></section><section class="doctor-review"><h2>Assessment by checked property</h2><div class="review-grid"><div class="review-row"><strong>Explicit primary keys</strong><p>66.7% · 2/3</p><p>Tables with a PK among those checked. Two schemas count separately.</p></div><div class="review-row"><strong>Foreign key indexes</strong><p>0% · 0/2</p><p>Full structural candidates per relationship. Conditional matches are excluded. Speed was not measured.</p></div><div class="review-row"><strong>Model field agreement</strong><p>—</p><p>No applicable objects in the inputs.</p></div></div></section>
+<section class="er" id="er-map" aria-labelledby="er-title"><h2 id="er-title">Table relationships · PostgreSQL DDL</h2><p>Arrows point from a foreign key to its parent table. Amber marks objects with findings.</p><div class="er-tools" hidden><button type="button" id="er-reset">All relationships</button><label><input id="er-problems" type="checkbox">Only links with findings</label><output data-label="Links" aria-live="polite"></output></div><p class="er-hint" hidden>Select a table to see its incoming and outgoing links.</p><div class="er-list"><button type="button" class="er-table" data-node="T001" aria-pressed="false" aria-controls="er-edges" disabled><strong>public.customers</strong><small>PK · id</small><span>email, id</span></button><button type="button" class="er-table er-issue" data-node="T002" aria-pressed="false" aria-controls="er-edges" disabled><strong>public.order_items</strong><small>PK · —</small><span>order_id, quantity, sku</span><small class="er-code">FK001 · PK001</small></button><button type="button" class="er-table er-issue" data-node="T003" aria-pressed="false" aria-controls="er-edges" disabled><strong>public.orders</strong><small>PK · id</small><span>created_at, customer_id, id</span><small class="er-code">FK001 · IX001</small></button></div><div id="er-edges"><div class="er-link er-issue" data-child="T002" data-parent="T003"><div><strong>public.order_items</strong><span>order_id</span></div><div class="er-path"><small>FK</small><i aria-hidden="true"></i><a href="#issue-2">FK001</a></div><div><strong>public.orders</strong><span>id</span></div></div><div class="er-link er-issue" data-child="T003" data-parent="T001"><div><strong>public.orders</strong><span>customer_id</span></div><div class="er-path"><small>FK</small><i aria-hidden="true"></i><a href="#issue-0">FK001</a></div><div><strong>public.customers</strong><span>id</span></div></div></div></section>
+<section class="sql-drafts"><h2>SQL preview</h2><p>Preview only. On a copy check existing indexes, name availability, query plan, write cost and locks.</p><strong>FK001 · postgresql</strong><pre><code>CREATE INDEX ON &quot;public&quot;.&quot;orders&quot; (&quot;customer_id&quot;);</code></pre><strong>FK001 · postgresql</strong><pre><code>CREATE INDEX ON &quot;public&quot;.&quot;order_items&quot; (&quot;order_id&quot;);</code></pre></section>
+<section id="findings" aria-labelledby="findings-title">
+<header class="section-head"><h2 id="findings-title">Findings</h2><div class="finding-actions">
+<output id="finding-count" class="count" aria-live="polite" data-pattern="Showing {shown} of 4">Showing 4 of 4</output>
+<button id="action-generate" class="action-generate" type="button" aria-controls="action-report" aria-expanded="false" hidden>Generate report<svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button></div></header>
+<form id="finding-controls" class="filters" hidden role="search" aria-label="Finding filters">
+<label class="control" for="finding-search">Search<svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0zM16 16l5.5 5.5"/></svg><input id="finding-search" type="search" maxlength="160" placeholder="For example: FK001" autocomplete="off"></label>
+<label class="control" for="finding-table">Table<select id="finding-table"><option value="">All tables</option><option value="public.order_items">public.order_items</option><option value="public.orders">public.orders</option></select></label>
+<label class="control" for="finding-category">Category<select id="finding-category"><option value="">All categories</option><option value="indexes">Indexes</option><option value="keys">Keys and relations</option></select></label>
+<label class="control" for="finding-severity">Severity<select id="finding-severity"><option value="">All levels</option><option value="warning">Warning</option><option value="review">Review</option></select></label>
+<button type="reset"><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.5 7"/></svg>Reset</button></form>
+<p id="finding-none" class="empty" hidden>No findings match these filters.</p>
+<section id="action-report" class="action-report" aria-labelledby="action-report-title" hidden data-count="Findings included: {shown} of {total}." data-empty="No findings in the checks performed." data-filtered-empty="No findings match the current filters. Reset the filters to see the original results." data-evidence="Evidence:" data-next="What to verify or change:">
+<h3 id="action-report-title" tabindex="-1">Action summary</h3>
+<p id="action-report-count" class="count" aria-live="polite"></p>
+<p>This summary covers the checks performed. Verify recommendations before changing the schema.</p>
+<ol id="action-report-list" class="action-report-list"></ol>
+<div id="copy-panel" class="copy-panel" hidden><label for="copy-text">Full report</label><textarea id="copy-text" readonly># Database Doctor Lite
+
+Analysis complete. Results cover only the supported checks and the specified inputs.
+
+Supplied DDL only. Actual data, statistics and execution plans were not inspected.
+
+3 Tables · 2 Foreign keys · 4 Findings · 3 Warnings
+
+## Table relationships · PostgreSQL DDL
+
+Foreign key → parent key
+
+- public.customers · PK id · email, id
+
+- public.order\_items · PK — · order\_id, quantity, sku · FK001, PK001
+
+- public.orders · PK id · created\_at, customer\_id, id · FK001, IX001
+
+- public.order\_items \(order\_id\) → public.orders \(id\)  FK001
+
+- public.orders \(customer\_id\) → public.customers \(id\)  FK001
+
+## SQL preview
+
+Preview only. On a copy check existing indexes, name availability, query plan, write cost and locks.
+
+FK001 · postgresql
+
+~~~sql
+CREATE INDEX ON &quot;public&quot;.&quot;orders&quot; (&quot;customer_id&quot;);
+~~~
+
+FK001 · postgresql
+
+~~~sql
+CREATE INDEX ON &quot;public&quot;.&quot;order_items&quot; (&quot;order_id&quot;);
+~~~
+
+## What to check first
+
+### FK001 · No supporting foreign-key index · public.orders
+
+Changing a parent row could delay other operations on the child table.
+
+Evidence · \(customer\_id\) → public.customers • B-tree: 0
+
+Workload not measured.
+
+Verify · Compare plans and timings on a test copy before and after the change. Parameterized client template · SELECT 1 FROM public.orders WHERE &amp;quot;customer\_id&amp;quot; = ?
+
+### PK001 · Primary key not found · public.order\_items
+
+Editing a record may affect several rows if the app cannot identify one row.
+
+Evidence · PRIMARY KEY: 0
+
+Workload not measured.
+
+Verify · Create two similar records on a copy. Edit one through the app and confirm the other is unchanged.
+
+### FK001 · No supporting foreign-key index · public.order\_items
+
+Changing a parent row could delay other operations on the child table.
+
+Evidence · \(order\_id\) → public.orders • B-tree: 0
+
+Workload not measured.
+
+Verify · Compare plans and timings on a test copy before and after the change. Parameterized client template · SELECT 1 FROM public.order\_items WHERE &amp;quot;order\_id&amp;quot; = ?
+
+## Schema patterns · authorship unknown
+
+### Repeated simple index
+
+IX001 · 1
+
+Review properties, dependencies and usage before any action. Never drop an index from this report alone.
+
+## Assessment by checked property
+
+### Explicit primary keys
+
+66.7% · 2/3
+
+Tables with a PK among those checked. Two schemas count separately.
+
+### Foreign key indexes
+
+0% · 0/2
+
+Full structural candidates per relationship. Conditional matches are excluded. Speed was not measured.
+
+### Model field agreement
+
+—
+
+No applicable objects in the inputs.
+
+## Inputs
+
+- orders.sql · PostgreSQL schema
+
+## FK001 · No supporting foreign-key index
+
+Warning · public.orders · orders.sql · L8 · high
+
+\(customer\_id\) → public.customers • B-tree: 0
+
+Changes to the parent can require scanning the child table.
+
+Check workload and size. Evaluate a B-tree starting with the referencing columns on a test copy.
+
+Supplied DDL only. Actual data, statistics and execution plans were not inspected.
+
+Possible effect · Changing a parent row could delay other operations on the child table.
+
+Verify · Compare plans and timings on a test copy before and after the change. Parameterized client template · SELECT 1 FROM public.orders WHERE &amp;quot;customer\_id&amp;quot; = ?
+
+## PK001 · Primary key not found
+
+Warning · public.order\_items · orders.sql · L12 · high
+
+PRIMARY KEY: 0
+
+No explicit primary key identifies individual rows.
+
+Check whether this table needs a stable key before changing the schema.
+
+Supplied DDL only. Actual data, statistics and execution plans were not inspected.
+
+Possible effect · Editing a record may affect several rows if the app cannot identify one row.
+
+Verify · Create two similar records on a copy. Edit one through the app and confirm the other is unchanged.
+
+## FK001 · No supporting foreign-key index
+
+Warning · public.order\_items · orders.sql · L13 · high
+
+\(order\_id\) → public.orders • B-tree: 0
+
+Changes to the parent can require scanning the child table.
+
+Check workload and size. Evaluate a B-tree starting with the referencing columns on a test copy.
+
+Supplied DDL only. Actual data, statistics and execution plans were not inspected.
+
+Possible effect · Changing a parent row could delay other operations on the child table.
+
+Verify · Compare plans and timings on a test copy before and after the change. Parameterized client template · SELECT 1 FROM public.order\_items WHERE &amp;quot;order\_id&amp;quot; = ?
+
+## IX001 · Possible duplicate index
+
+Review · public.orders · orders.sql · L19 · medium
+
+B-tree \(created\_at\): orders\_created\_at / orders\_by\_date
+
+Simple B-tree keys match. Maintaining both structures may add write overhead.
+
+Review properties, dependencies and usage before any action. Never drop an index from this report alone.
+
+Supplied DDL only. Actual data, statistics and execution plans were not inspected.
+
+Possible effect · An additional index can slow writes and consume storage.
+
+Verify · Review constraints, key order and collation. Benchmark reads and writes on a copy.
+
+| Table | Columns | FK · line | Coverage | Index line |
+| --- | --- | --- | --- | --- |
+| public.orders | customer\_id | orders.sql · L8 | Not found | — |
+| public.order\_items | order\_id | orders.sql · L13 | Not found | — |</textarea></div>
+<div class="copy-actions">
+<p id="copy-status" class="copy-status" role="status"></p>
+<button id="copy-report" type="button" class="copy-report" aria-describedby="copy-status" data-done="Copied" data-manual="Press Ctrl+C or Command+C to copy the selected text.">Copy report</button>
+</div></section>
+<noscript><p class="footnote">With scripting disabled, the summary is unavailable. Recommendations are shown with each finding.</p></noscript>
+<div class="ledger">
+<article class="finding warning" data-severity="warning" data-category="keys" data-table="public.orders" id="issue-0" tabindex="-1">
+<div class="classification"><span class="severity">Warning</span> <code class="rule">FK001</code>
+<code class="object">public.orders</code>
+<div class="muted">Keys and relations</div>
+<div class="line muted">orders.sql · L8</div>
+</div><div class="detail-column"><h3>No supporting foreign-key index</h3>
+<p class="reason">Changes to the parent can require scanning the child table.</p>
+<details><summary>In plain language</summary><p>Changing a parent row could delay other operations on the child table.</p><p><strong>Verify</strong> · Compare plans and timings on a test copy before and after the change. Parameterized client template · SELECT 1 FROM public.orders WHERE &quot;customer_id&quot; = ?</p></details>
+<p class="action"><strong>Next step:</strong> <span class="action-text">Check workload and size. Evaluate a B-tree starting with the referencing columns on a test copy.</span></p>
+<details><summary>Evidence and limits</summary><div class="detail-content">
+<code class="evidence">(customer_id) → public.customers • B-tree: 0</code>
+<p class="footnote">Confidence: high</p>
+<p class="footnote rule-limits">Supplied DDL only. Actual data, statistics and execution plans were not inspected.</p>
+</div></details></div></article>
+<article class="finding warning" data-severity="warning" data-category="keys" data-table="public.order_items" id="issue-1" tabindex="-1">
+<div class="classification"><span class="severity">Warning</span> <code class="rule">PK001</code>
+<code class="object">public.order_items</code>
+<div class="muted">Keys and relations</div>
+<div class="line muted">orders.sql · L12</div>
+</div><div class="detail-column"><h3>Primary key not found</h3>
+<p class="reason">No explicit primary key identifies individual rows.</p>
+<details><summary>In plain language</summary><p>Editing a record may affect several rows if the app cannot identify one row.</p><p><strong>Verify</strong> · Create two similar records on a copy. Edit one through the app and confirm the other is unchanged.</p></details>
+<p class="action"><strong>Next step:</strong> <span class="action-text">Check whether this table needs a stable key before changing the schema.</span></p>
+<details><summary>Evidence and limits</summary><div class="detail-content">
+<code class="evidence">PRIMARY KEY: 0</code>
+<p class="footnote">Confidence: high</p>
+<p class="footnote rule-limits">Supplied DDL only. Actual data, statistics and execution plans were not inspected.</p>
+</div></details></div></article>
+<article class="finding warning" data-severity="warning" data-category="keys" data-table="public.order_items" id="issue-2" tabindex="-1">
+<div class="classification"><span class="severity">Warning</span> <code class="rule">FK001</code>
+<code class="object">public.order_items</code>
+<div class="muted">Keys and relations</div>
+<div class="line muted">orders.sql · L13</div>
+</div><div class="detail-column"><h3>No supporting foreign-key index</h3>
+<p class="reason">Changes to the parent can require scanning the child table.</p>
+<details><summary>In plain language</summary><p>Changing a parent row could delay other operations on the child table.</p><p><strong>Verify</strong> · Compare plans and timings on a test copy before and after the change. Parameterized client template · SELECT 1 FROM public.order_items WHERE &quot;order_id&quot; = ?</p></details>
+<p class="action"><strong>Next step:</strong> <span class="action-text">Check workload and size. Evaluate a B-tree starting with the referencing columns on a test copy.</span></p>
+<details><summary>Evidence and limits</summary><div class="detail-content">
+<code class="evidence">(order_id) → public.orders • B-tree: 0</code>
+<p class="footnote">Confidence: high</p>
+<p class="footnote rule-limits">Supplied DDL only. Actual data, statistics and execution plans were not inspected.</p>
+</div></details></div></article>
+<article class="finding review" data-severity="review" data-category="indexes" data-table="public.orders" id="issue-3" tabindex="-1">
+<div class="classification"><span class="severity">Review</span> <code class="rule">IX001</code>
+<code class="object">public.orders</code>
+<div class="muted">Indexes</div>
+<div class="line muted">orders.sql · L19</div>
+</div><div class="detail-column"><h3>Possible duplicate index</h3>
+<p class="reason">Simple B-tree keys match. Maintaining both structures may add write overhead.</p>
+<details><summary>In plain language</summary><p>An additional index can slow writes and consume storage.</p><p><strong>Verify</strong> · Review constraints, key order and collation. Benchmark reads and writes on a copy.</p></details>
+<p class="action"><strong>Next step:</strong> <span class="action-text">Review properties, dependencies and usage before any action. Never drop an index from this report alone.</span></p>
+<details><summary>Evidence and limits</summary><div class="detail-content">
+<code class="evidence">B-tree (created_at): orders_created_at / orders_by_date</code>
+<p class="footnote">Confidence: medium</p>
+<p class="footnote rule-limits">Supplied DDL only. Actual data, statistics and execution plans were not inspected.</p>
+</div></details></div></article>
+</div>
+</section>
+<section id="coverage" aria-labelledby="coverage-title"><header class="section-head"><h2 id="coverage-title">Foreign-key index coverage</h2></header><div class="table-wrap" tabindex="0" role="region" aria-label="Foreign-key index coverage"><table><thead><tr><th scope="col">Table</th><th scope="col">Columns</th><th scope="col">FK · line</th><th scope="col">Coverage</th><th scope="col">Index line</th></tr></thead><tbody>
+<tr><td data-label="Table"><code>public.orders</code></td><td data-label="Columns"><code>customer_id</code></td><td data-label="FK · line">orders.sql · L8</td><td data-label="Coverage" class="status-missing">Not found</td><td data-label="Index line">—</td></tr>
+<tr><td data-label="Table"><code>public.order_items</code></td><td data-label="Columns"><code>order_id</code></td><td data-label="FK · line">orders.sql · L13</td><td data-label="Coverage" class="status-missing">Not found</td><td data-label="Index line">—</td></tr>
+</tbody></table></div></section>
+<section id="inputs" aria-labelledby="inputs-title"><header class="section-head"><h2 id="inputs-title">Inputs</h2></header><div class="table-wrap" tabindex="0" role="region" aria-label="Inputs"><table><thead><tr><th scope="col">File</th><th scope="col">Type</th><th scope="col">Limitation</th></tr></thead><tbody>
+<tr><td data-label="File"><code>orders.sql</code></td><td data-label="Type">PostgreSQL schema</td><td data-label="Limitation">—</td></tr>
+</tbody></table></div></section>
+<footer><span class="brand">Database Doctor Lite</span>Offline report</footer>
+</main>
+<script>(() => {
+  const printControl = document.getElementById('print');
+  printControl.hidden = false;
+  printControl.addEventListener('click', () => window.print());
+  const copy = document.getElementById('copy-report');
+  const copyPanel = document.getElementById('copy-panel');
+  const copyText = document.getElementById('copy-text');
+  const copyStatus = document.getElementById('copy-status');
+  copy.addEventListener('click', async () => {
+    copyStatus.textContent = '';
+    try {
+      await navigator.clipboard.writeText(copyText.value);
+      copyPanel.hidden = true;
+      copyStatus.textContent = copy.dataset.done;
+      return;
+    } catch { /* Local HTML and restrictive browser policies can deny clipboard access. */ }
+    copyPanel.hidden = false;
+    copyText.focus();
+    copyText.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch { /* The selected text stays available. */ }
+    if (copied) {
+      copyPanel.hidden = true;
+      copy.focus();
+      copyStatus.textContent = copy.dataset.done;
+    } else {
+      copyStatus.textContent = copy.dataset.manual;
+    }
+  });
+  const panel = document.getElementById('finding-controls');
+  const generate = document.getElementById('action-generate');
+  const actionReport = document.getElementById('action-report');
+  const reportTitle = document.getElementById('action-report-title');
+  const reportCount = document.getElementById('action-report-count');
+  const reportList = document.getElementById('action-report-list');
+  const items = Array.from(document.querySelectorAll('#findings article'));
+  const search = document.getElementById('finding-search');
+  const table = document.getElementById('finding-table');
+  const category = document.getElementById('finding-category');
+  const severity = document.getElementById('finding-severity');
+  const counter = document.getElementById('finding-count');
+  const none = document.getElementById('finding-none');
+  function selected() {
+    return items.filter(item => !item.hidden);
+  }
+  function textFrom(item, selector) {
+    return item.querySelector(selector)?.textContent.trim() || '';
+  }
+  function appendParagraph(parent, text, label, name, className) {
+    if (!text) return;
+    const paragraph = document.createElement('p');
+    if (className) paragraph.className = className;
+    if (label) {
+      const strong = document.createElement('strong');
+      strong.textContent = label;
+      paragraph.append(strong, ' ');
+    }
+    const node = document.createElement(name || 'span');
+    node.textContent = text;
+    paragraph.append(node);
+    parent.append(paragraph);
+  }
+  function renderActionReport() {
+    const matches = selected();
+    reportCount.textContent = matches.length > 0
+      ? actionReport.dataset.count.replace('{shown}', String(matches.length)).replace('{total}', String(items.length))
+      : items.length > 0 ? actionReport.dataset.filteredEmpty : actionReport.dataset.empty;
+    const fragment = document.createDocumentFragment();
+    for (const item of matches) {
+      const line = document.createElement('li');
+      const heading = document.createElement('h4');
+      const fields = [textFrom(item,'.rule'), textFrom(item,'h3')].filter(Boolean);
+      heading.textContent = fields.join(' · ');
+      line.append(heading);
+      appendParagraph(line, [textFrom(item,'.severity'),textFrom(item,'.object'),textFrom(item,'.line')].filter(Boolean).join(' · '),
+        '', 'code', 'action-meta');
+      appendParagraph(line, textFrom(item,'.reason'), '', 'span', '');
+      appendParagraph(line, textFrom(item,'.evidence'), actionReport.dataset.evidence, 'code', '');
+      appendParagraph(line, textFrom(item,'.action-text'), actionReport.dataset.next, 'span', '');
+      appendParagraph(line, textFrom(item,'.rule-limits'), '', 'span', 'action-meta');
+      fragment.append(line);
+    }
+    reportList.replaceChildren(fragment);
+  }
+  function refresh() {
+    const query = search.value.trim().toLowerCase();
+    let shown = 0;
+    for (const item of items) {
+      item.hidden = (table.value !== '' && item.dataset.table !== table.value) ||
+        (category.value !== '' && item.dataset.category !== category.value) ||
+        (severity.value !== '' && item.dataset.severity !== severity.value) ||
+        (query !== '' && !item.textContent.toLowerCase().includes(query));
+      if (!item.hidden) shown += 1;
+    }
+    counter.textContent = counter.dataset.pattern.replace('{shown}', String(shown));
+    none.hidden = shown !== 0;
+    if (!actionReport.hidden) renderActionReport();
+  }
+  if (panel) {
+    for (const element of [search, table, category, severity]) {
+      element.addEventListener('input', refresh);
+      element.addEventListener('change', refresh);
+    }
+    panel.addEventListener('submit', event => event.preventDefault());
+    panel.addEventListener('reset', () => setTimeout(refresh, 0));
+    panel.hidden = false;
+    refresh();
+  }
+  generate.hidden = false;
+  generate.addEventListener('click', () => {
+    renderActionReport();
+    actionReport.hidden = false;
+    generate.setAttribute('aria-expanded','true');
+    reportTitle.focus();
+  });
+  let restore = [];
+  window.addEventListener('beforeprint', () => {
+    restore = [...document.querySelectorAll('details')].filter(
+      detail => !detail.open && !detail.closest('[hidden]'));
+    for (const detail of restore) detail.open = true;
+  });
+  window.addEventListener('afterprint', () => {
+    for (const detail of restore) detail.open = false;
+    restore = [];
+  });
+})();
+(() => {
+  const box=document.getElementById('er-map');
+  if(!box) return;
+  const nodes=[...box.querySelectorAll('.er-table')], edges=[...box.querySelectorAll('.er-link')];
+  let selected='';
+  const problems=box.querySelector('#er-problems'), output=box.querySelector('output');
+  for(const anchor of box.querySelectorAll('.er-path a')){
+    anchor.addEventListener('click',()=>{
+      const item=document.getElementById(anchor.hash.slice(1));
+      if(!item) return;
+      if(item.hidden){
+        const panel=document.getElementById('finding-controls');
+        panel.reset();
+        panel.querySelector('input').dispatchEvent(new Event('input'));
+      }
+      item.querySelector('details').open=true;
+      item.focus();
+    });
+  }
+  function refresh(){
+    let count=0;
+    for(const node of nodes) node.setAttribute('aria-pressed',String(node.dataset.node===selected));
+    for(const edge of edges){
+      edge.hidden=!!((problems.checked && !edge.classList.contains('er-issue')) ||
+        (selected && edge.dataset.child!==selected && edge.dataset.parent!==selected));
+      if(!edge.hidden) count++;
+    }
+    output.textContent=output.dataset.label+' '+count+' / '+edges.length;
+  }
+  for(const node of nodes){
+    node.disabled=false;
+    node.addEventListener('click',()=>{selected=node.dataset.node===selected?'':node.dataset.node;refresh();});
+  }
+  problems.addEventListener('change',refresh);
+  box.querySelector('#er-reset').addEventListener('click',()=>{selected='';problems.checked=false;refresh();});
+  box.querySelector('.er-tools').hidden=false;
+  box.querySelector('.er-hint').hidden=false;
+  refresh();
+})();
+</script>
+</body></html>
