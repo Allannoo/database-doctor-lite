@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "doctor": {
+      "command": "C:\\Tools\\doctor\\runtime\\python.exe",
+      "args": [
+        "-I",
+        "-B",
+        "-c",
+        "import doctor; raise SystemExit(doctor.main())",
+        "--mcp",
+        "--root",
+        "C:\\Work\\Sample"
+      ]
+    }
+  }
+}

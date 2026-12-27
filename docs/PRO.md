@@ -1,25 +1,16 @@
 # Database Doctor Lite · Pro
 
-**Продажи пока не открыты.** Бесплатная проверка SQL и подключение MCP доступны без оплаты. Платить за доступ к предварительной версии не требуется.
+**Сейчас инструмент бесплатен для использования.** В ближайшей сборке Pro будет включена без оплаты, регистрации или ключа. Уже опубликованная Free остаётся отдельной версией. Для новых функций потребуется скачать новый пакет в [Releases](https://github.com/Allannoo/database-doctor-lite/releases) после его появления.
 
-| Возможность | Free | Полная версия после активации |
+| Возможность | Free | Ближайшая сборка с Pro |
 | --- | --- | --- |
 | Один текстовый SQL-файл PostgreSQL, отчёты, MCP для SQL | Да | Да |
 | Набор миграций, сохранённый план, статистика, сверка Prisma со схемой | — | Да |
 | Согласованный снимок SQLite, включая вызов через MCP | — | Да |
 | Метаданные PostgreSQL и Oracle MySQL 8.4 по явно выбранному профилю | — | В приложении и CLI |
 
-## Как устроен переход
-
-1. Когда начнутся продажи, на этой странице появятся условия и официальная ссылка заказа. Дождитесь подтверждения оплаты на стороне продавца.
-2. В защищённой выдаче сохраните отдельный пакет Pro и файл лицензии. Не публикуйте их и не помещайте в папку, доступную ИИ.
-3. Распакуйте Pro в новую папку. Откройте `Doctor/DatabaseDoctor.exe`, нажмите «Активировать Pro из файла…» и выберите лицензию. Она проверяется локально. Сохраните резервную копию для переустановки.
-4. Для агентов используйте инструкцию из `Doctor/docs/MCP.md`. Укажите путь к полной версии, заново запустите клиент. Free можно оставить установленной отдельно.
-
-Free не содержит кода платных функций. Ввод ключа в Free или доступ к закрытому GitHub не требуется.
+Распакуйте новую версию в отдельную папку. Для подключения агента укажите новый путь к команде и перезапустите клиент. [Инструкция для Pro](../PRO.md).
 
 ## English
 
-**Sales are not open.** Free includes one SQL file, reports and a local SQL MCP interface. Pro adds migration folders, saved PostgreSQL plans and statistics, schema comparison with supported ORM models, SQLite snapshots and explicit metadata profiles for PostgreSQL and MySQL 8.4.
-
-Once available, use the official order channel on this page. After payment confirmation, save the separate Pro package and license. Extract the package into a new folder, open `Doctor/DatabaseDoctor.exe`, choose “Activate Pro from file” and select the license. The app checks it offline. Update your agent's command using `Doctor/docs/MCP.md`. Never share a license with a model or put it under the MCP input root.
+**Currently free to use.** The upcoming release will include Pro without payment, sign-up or a key. The previous Free package still supports a single SQL file and local MCP. The new build adds migration folders, saved PostgreSQL plans and statistics, supported ORM comparisons, SQLite snapshots and explicit metadata profiles for PostgreSQL and MySQL 8.4. Extract it separately and update the agent command as described in the [quick start](../PRO.md).
