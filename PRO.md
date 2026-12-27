@@ -2,11 +2,11 @@
 
 ## Установка · Setup
 
-1. Скачайте `doctor-free-pro-windows-x64.zip` и `doctor-free-pro-windows-x64.zip.sha256` в [Releases](https://github.com/Allannoo/database-doctor-lite/releases) после публикации. Автоматический архив Source code не содержит готовой программы.
+1. Скачайте `doctor-free-pro-windows-x64.zip` и `doctor-free-pro-windows-x64.zip.sha256` в [Releases](https://github.com/Allannoo/database-doctor-lite/releases/tag/v1.0.0-free-pro.1). Автоматический архив Source code не содержит готовой программы.
 2. Выполните в PowerShell в папке загрузки команду ниже. Сравните результат с SHA-256 издателя. При несовпадении не запускайте программу.
 3. Распакуйте весь архив в новую папку. Устанавливать Python отдельно для запуска программы не требуется.
 
-1. After publication, download `doctor-free-pro-windows-x64.zip` and `doctor-free-pro-windows-x64.zip.sha256` from [Releases](https://github.com/Allannoo/database-doctor-lite/releases). The automatic Source code archive does not include the application.
+1. Download `doctor-free-pro-windows-x64.zip` and `doctor-free-pro-windows-x64.zip.sha256` from [Releases](https://github.com/Allannoo/database-doctor-lite/releases/tag/v1.0.0-free-pro.1). The automatic Source code archive does not include the application.
 2. Run the command below in PowerShell in the download folder. Compare with the published SHA-256 value. Stop if they differ.
 3. Extract the entire ZIP into a new directory. A separate Python installation is unnecessary for running the application.
 
